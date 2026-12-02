@@ -34,6 +34,11 @@ jobs:
           gradle-version: '8.9'
       - name: Test local interpreter
         run: bash tests/run.sh
+      - name: Prepare offline speech model and male audio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng unzip
+          bash scripts/prepare_assets.sh
       - name: Assemble debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK signature
@@ -41,11 +46,11 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not configured}}"
           "$SDK/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - name: Name artifact
-        run: cp app/build/outputs/apk/debug/app-debug.apk Metatron-v0.2.0-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Metatron-v0.3.0-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Metatron-APK
-          path: Metatron-v0.2.0-debug.apk
+          path: Metatron-v0.3.0-debug.apk
           if-no-files-found: error
   publish:
     needs: build
@@ -61,9 +66,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v0.2.0-build-${GITHUB_RUN_NUMBER}"
+          TAG="v0.3.0-build-${GITHUB_RUN_NUMBER}"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" Metatron-v0.2.0-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$TAG" Metatron-v0.3.0-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" Metatron-v0.2.0-debug.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Metatron v0.2.0 (build ${GITHUB_RUN_NUMBER})" --notes "APK experimental de debug para Android. Escuta contínua e integrações precisam de validação no aparelho." --prerelease
+            gh release create "$TAG" Metatron-v0.3.0-debug.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Metatron v0.3.0 (build ${GITHUB_RUN_NUMBER})" --notes "APK experimental de debug para Android. Escuta contínua e integrações precisam de validação no aparelho." --prerelease
           fi

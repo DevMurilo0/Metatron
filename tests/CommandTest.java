@@ -25,6 +25,9 @@ public class CommandTest {
         check("351912345678".equals(ContactNumbers.international("+351 912345678")),"PT");
         check(ContactNumbers.international("99123-4567")==null,"missing DDD");
         check(ContactNumbers.international("Davi")==null,"not phone");
+        check(Command.hasWake("meta trono"),"phonetic wake");
+        cmd("meta tron abrir YouTube",OPEN,"YouTube","");
+        check(!Command.hasWake("meta de vendas"),"ordinary phrase");
         System.out.println(count+" testes passaram.");
     }
 }

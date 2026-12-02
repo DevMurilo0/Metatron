@@ -4,3 +4,6 @@ local.properties
 *.jks
 *.keystore
 .idea/
+
+app/src/main/assets/vosk-pt/
+app/src/main/assets/metatron-audio/

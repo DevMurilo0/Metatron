@@ -12,7 +12,7 @@ public final class Command {
     private Command(Kind k, String t, String m) { kind=k; target=t; message=m; }
     static Command of(Kind k, String t) { return new Command(k,t,""); }
     public static String normalize(String s) { return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.ROOT).trim(); }
-    private static final String WAKE="(?iu)^\\s*(?:oi[ ,]+|ei[ ,]+)?met[aá]tron\\b[\\s,:;.!-]*";
+    private static final String WAKE="(?iu)^\\s*(?:oi[ ,]+|ei[ ,]+)?(?:met[aá]tr[oó]n|metatrom|metatrão|meta\\s+tr[oó]n(?:o)?|meta\\s+tr[ãa]o|meta\\s+trom|meta\\s+tom)\\b[\\s,:;.!-]*";
     public static boolean hasWake(String s) { return Pattern.compile(WAKE).matcher(s).find(); }
     public static String stripWake(String s) { return s.replaceFirst(WAKE, "").trim(); }
     private static Matcher match(String regex, String s) { return Pattern.compile(regex,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(s); }

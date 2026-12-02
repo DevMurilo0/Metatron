@@ -1,17 +1,18 @@
-# METATRON v0.2.0
+# METATRON v0.3.0
 
 Assistente Android em português brasileiro.
 
-## Escuta
-Ative a escuta no aplicativo uma vez. O serviço com notificação permanece ao sair do aplicativo. Diga Metatron, aguarde o sinal sonoro e fale o comando em até 15 segundos; ou fale tudo junto. O reconhecimento é local e requer Android 12+ e um provedor offline compatível com pt-BR. Sem reconhecimento local, use o comando manual. O microfone não grava arquivos nem envia áudio a servidor próprio. O serviço mantém a CPU acordada enquanto ativo, podendo consumir bateria. Pare pela notificação. O Android pode interromper o serviço, especialmente após reinício, parada forçada ou uso do microfone por outros apps.
+## Escuta silenciosa
+A escuta usa AudioRecord com Vosk 0.3.47 e o modelo pequeno de português (31 MB, Apache 2.0), integrados ao APK. Não chama o reconhecedor do sistema em ciclos e não precisa baixar idiomas no aparelho. Ative a escuta uma vez; diga Metatron e aguarde o som original de ativação, depois dê o comando em até 15 segundos. Também aceita a frase completa. O modelo pequeno pode confundir o nome: algumas transcrições fonéticas são aceitas. O microfone permanece ativo com notificação visível; o Android pode interrompê-lo, especialmente com tela bloqueada, parada forçada ou disputa pelo microfone. Não grava arquivos nem envia áudio a um servidor.
 
-## Execução em segundo plano
-Conceda a permissão opcional de exibição sobre outros aplicativos para abrir apps diretamente quando o dispositivo estiver desbloqueado. Sem a permissão ou quando houver ambiguidade de contato/aplicativo ou tela bloqueada, revise na notificação. Mensagens WhatsApp são preenchidas, mas não enviadas automaticamente.
+## Voz masculina
+Respostas faladas com clipes de voz sintética masculina e grave, gerados no CI com eSpeak NG em português do Brasil (variante m3). Não depende do TTS do sistema. Respostas dinâmicas de aplicativos/contatos usam confirmações faladas genéricas; a hora é composta por clipes de números. Texto completo permanece na interface. Voz sintética pode soar robótica. Som de ativação original de duas notas, gerado pelo script; toca somente quando a palavra de ativação ou botão de comando é aceito. Reconhecimento manual, se a escuta estiver desligada, ainda usa a caixa de voz Android.
 
-## Voz
-O app usa uma voz pt-BR local e privilegia identificadores explicitamente masculinos. Se não houver identificação de gênero, usa tom mais grave. Escolha a voz masculina pela prévia no botão Escolher e testar voz. Android não fornece gênero padronizado; instale vozes adicionais no mecanismo de síntese se necessário.
+## Permissões e bateria
+Autorize microfone, notificações e opcionalmente abrir apps em segundo plano. O serviço usa wake lock, portanto pode consumir bateria. Se contato for ambíguo ou tela bloqueada, revise na notificação. Envio de WhatsApp continua confirmado no WhatsApp.
 
-## APK
-Releases contém o APK de debug. Builds podem ter chaves de assinatura diferentes; caso Android rejeite a atualização, desinstale a versão anterior primeiro. Android 8+ para comandos manuais. Testes: bash tests/run.sh; build: gradle :app:assembleDebug (JDK 17, SDK 35, Gradle 8.9).
+## Build
+JDK 17, Gradle 8.9, SDK 35, eSpeak NG, curl, unzip e Python 3. Execute bash scripts/prepare_assets.sh antes de gradle :app:assembleDebug. GitHub Actions gera os recursos, testa o interpretador, compila, verifica a assinatura e publica APK de debug. Chave pode mudar entre builds. Modelo e clipes gerados não são versionados.
 
-A escuta contínua ainda é experimental e depende do dispositivo. Não é um detector dedicado de baixa potência nem um assistente padrão do sistema.
+Vosk: https://alphacephei.com/vosk/models
+eSpeak NG: https://github.com/espeak-ng/espeak-ng
