@@ -1,23 +1,17 @@
-# METATRON
+# METATRON v0.2.0
 
-Assistente pessoal Android, em português brasileiro. Versão 0.1.0.
+Assistente Android em português brasileiro.
 
-## Funcionalidades
-- Interface nativa em preto e branco, comando por texto e voz e respostas faladas.
-- Interpretador local por regras, sem API de IA ou mensalidade.
-- Abertura de aplicativos, pesquisas Google e YouTube, reprodução ou busca Spotify.
-- Contatos locais com seleção em caso de nomes duplicados. WhatsApp abre a conversa com a mensagem preenchida; confirme o envio no WhatsApp.
-- Escuta experimental com a palavra Metatron, via serviço de primeiro plano e reconhecimento local Android 12+. Fora do app, é necessário tocar na notificação para revisar e executar.
+## Escuta
+Ative a escuta no aplicativo uma vez. O serviço com notificação permanece ao sair do aplicativo. Diga Metatron, aguarde o sinal sonoro e fale o comando em até 15 segundos; ou fale tudo junto. O reconhecimento é local e requer Android 12+ e um provedor offline compatível com pt-BR. Sem reconhecimento local, use o comando manual. O microfone não grava arquivos nem envia áudio a servidor próprio. O serviço mantém a CPU acordada enquanto ativo, podendo consumir bateria. Pare pela notificação. O Android pode interromper o serviço, especialmente após reinício, parada forçada ou uso do microfone por outros apps.
 
-## Instalação
-Android 8+; Android 12+ com reconhecimento local compatível para escuta experimental. A escuta pode ser interrompida pelo Android ou pelo serviço de reconhecimento. O reconhecimento manual depende do provedor instalado e pode usar internet. Não há servidor próprio de áudio ou contatos.
+## Execução em segundo plano
+Conceda a permissão opcional de exibição sobre outros aplicativos para abrir apps diretamente quando o dispositivo estiver desbloqueado. Sem a permissão ou quando houver ambiguidade de contato/aplicativo ou tela bloqueada, revise na notificação. Mensagens WhatsApp são preenchidas, mas não enviadas automaticamente.
 
-Em Actions > Build Android APK > execução concluída > Artifacts, baixe Metatron-APK, extraia o ZIP e instale o APK. Este é um APK de debug; a chave de assinatura pode variar entre builds.
+## Voz
+O app usa uma voz pt-BR local e privilegia identificadores explicitamente masculinos. Se não houver identificação de gênero, usa tom mais grave. Escolha a voz masculina pela prévia no botão Escolher e testar voz. Android não fornece gênero padronizado; instale vozes adicionais no mecanismo de síntese se necessário.
 
-## Build local
-JDK 17, Gradle 8.9, Android SDK 35 e Build Tools 34.0.0.
-Execute bash tests/run.sh e gradle :app:assembleDebug.
-O APK fica em app/build/outputs/apk/debug/app-debug.apk.
+## APK
+Releases contém o APK de debug. Builds podem ter chaves de assinatura diferentes; caso Android rejeite a atualização, desinstale a versão anterior primeiro. Android 8+ para comandos manuais. Testes: bash tests/run.sh; build: gradle :app:assembleDebug (JDK 17, SDK 35, Gradle 8.9).
 
-## Limitações
-A execução no aparelho, a escuta contínua e as integrações externas requerem validação. Não é um LLM, nem um assistente padrão do Android. Futuramente: detector dedicado de palavra-chave, integração de mídia e agente autenticado para Linux/Codex.
+A escuta contínua ainda é experimental e depende do dispositivo. Não é um detector dedicado de baixa potência nem um assistente padrão do sistema.

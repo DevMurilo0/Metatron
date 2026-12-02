@@ -12,7 +12,7 @@ import java.util.*;
 
 final class Actions {
     interface Feedback { void say(String s); }
-    static void run(Activity a, Command c, Feedback f) {
+    static void run(Context a, Command c, Feedback f) {
         try {
             switch(c.kind) {
                 case OPEN: open(a,c.target,f); break;
@@ -28,15 +28,15 @@ final class Actions {
                 case HELP: f.say("Posso abrir aplicativos, pesquisar no Google, preparar mensagens no WhatsApp e procurar músicas."); break;
                 default: f.say("Ainda não conheço esse comando. Tente abrir YouTube ou pesquisar no Google.");
             }
-        } catch(Exception e) { f.say("Não consegui realizar a ação. Confira se o aplicativo está instalado e as permissões estão ativas."); }
+        } catch(NeedsReview e) { throw e; } catch(Exception e) { f.say("Não consegui realizar a ação. Confira se o aplicativo está instalado e as permissões estão ativas."); }
     }
-    private static boolean launch(Activity a,Intent i) { try { a.startActivity(i); return true; } catch(ActivityNotFoundException | SecurityException e) { return false; } }
-    private static void web(Activity a,String url,String pkg) {
+    private static boolean launch(Context a,Intent i) { try { if(!(a instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); a.startActivity(i); return true; } catch(ActivityNotFoundException | SecurityException e) { return false; } }
+    private static void web(Context a,String url,String pkg) {
         Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
         if(pkg!=null && launch(a,new Intent(i).setPackage(pkg))) return;
         if(!launch(a,i)) throw new ActivityNotFoundException();
     }
-    private static void open(Activity a,String target,Feedback f) {
+    private static void open(Context a,String target,Feedback f) {
         String n=Command.normalize(target); String p=null;
         switch(n) {
             case "youtube": case "you tube": p="com.google.android.youtube"; break;
@@ -56,12 +56,13 @@ final class Actions {
         if(found.isEmpty()) {f.say("Não encontrei o aplicativo "+target+".");return;}
         if(found.size()==1) {openResolved(a,found.get(0),f);return;}
         String[] labels=found.stream().map(r->r.loadLabel(pm).toString()).toArray(String[]::new);
+        if(!(a instanceof Activity)) throw new NeedsReview();
         new AlertDialog.Builder(a).setTitle("Escolha o aplicativo").setItems(labels,(d,k)->openResolved(a,found.get(k),f)).setNegativeButton("Cancelar",null).show();
     }
-    private static void openResolved(Activity a,ResolveInfo r,Feedback f) { Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(r.activityInfo.packageName,r.activityInfo.name); f.say(launch(a,i)?"Aplicativo aberto.":"Não consegui abrir o aplicativo."); }
-    private static void contact(Activity a,Command c,Feedback f) {
+    private static void openResolved(Context a,ResolveInfo r,Feedback f) { Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(r.activityInfo.packageName,r.activityInfo.name); f.say(launch(a,i)?"Aplicativo aberto.":"Não consegui abrir o aplicativo."); }
+    private static void contact(Context a,Command c,Feedback f) {
         String direct=ContactNumbers.international(c.target); if(direct!=null) {confirm(a,c.target,direct,c.message,f); return;}
-        if(a.checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED) { if(a instanceof MainActivity) ((MainActivity)a).askContacts(c); else f.say("Autorize o acesso aos contatos."); return; }
+        if(a.checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED) { if(a instanceof MainActivity) ((MainActivity)a).askContacts(c); else throw new NeedsReview(); return; }
         String n=Command.normalize(c.target);
         List<String[]> exact=new ArrayList<>(),partial=new ArrayList<>(); Set<String> seen=new HashSet<>();
         Uri uri=ContactsContract.CommonDataKinds.Phone.CONTENT_URI;
@@ -73,13 +74,19 @@ final class Actions {
         if(found.isEmpty()) { f.say("Não encontrei um número válido para "+c.target+". Confira o nome e o DDD."); return; }
         if(found.size()==1) {String[] x=found.get(0); confirm(a,x[0],x[1],c.message,f);return;}
         String[] labels=found.stream().map(x->x[0]+" · +"+x[1]).toArray(String[]::new);
+        if(!(a instanceof Activity)) throw new NeedsReview();
         new AlertDialog.Builder(a).setTitle("Qual contato?").setItems(labels,(d,i)->{String[] x=found.get(i);confirm(a,x[0],x[1],c.message,f);}).setNegativeButton("Cancelar",null).show();
     }
-    private static void confirm(Activity a,String name,String phone,String message,Feedback f) {
+    private static void confirm(Context a,String name,String phone,String message,Feedback f) {
+        if(!(a instanceof Activity)) { openWhatsApp(a,phone,message,f); return; }
         new AlertDialog.Builder(a).setTitle("Abrir conversa no WhatsApp").setMessage(name+" · +"+phone+(message.isEmpty()?"":"\n\nMensagem:\n"+message)+"\n\nO envio é confirmado no próprio WhatsApp.").setNegativeButton("Cancelar",null).setPositiveButton("Abrir",(d,w)->{
-            String url="https://wa.me/"+phone+(message.isEmpty()?"":"?text="+Uri.encode(message)); Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
-            if(launch(a,new Intent(i).setPackage("com.whatsapp")) || launch(a,new Intent(i).setPackage("com.whatsapp.w4b"))) f.say(message.isEmpty()?"Conversa aberta.":"Mensagem preparada. Confira e envie no WhatsApp.");
-            else f.say("WhatsApp não encontrado.");
+            openWhatsApp(a,phone,message,f);
         }).show();
     }
+    private static void openWhatsApp(Context a,String phone,String message,Feedback f) {
+        String url="https://wa.me/"+phone+(message.isEmpty()?"":"?text="+Uri.encode(message)); Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
+        if(launch(a,new Intent(i).setPackage("com.whatsapp")) || launch(a,new Intent(i).setPackage("com.whatsapp.w4b"))) f.say(message.isEmpty()?"Conversa aberta.":"Mensagem preparada. Confira e envie no WhatsApp.");
+        else f.say("WhatsApp não encontrado.");
+    }
+    static final class NeedsReview extends RuntimeException {}
 }
