@@ -8,25 +8,38 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '12266719'
+          packages: ''
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Install Android SDK packages
+        run: |
+          command -v sdkmanager
+          sdkmanager --install 'platforms;android-35' 'build-tools;34.0.0' 'platform-tools'
+          sdkmanager --list_installed
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - name: Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
       - name: Test local interpreter
         run: bash tests/run.sh
       - name: Assemble debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK signature
         run: |
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not configured}}"
+          "$SDK/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - name: Name artifact
         run: cp app/build/outputs/apk/debug/app-debug.apk Metatron-v0.1.0-debug.apk
       - uses: actions/upload-artifact@v4
@@ -34,3 +47,23 @@ jobs:
           name: Metatron-APK
           path: Metatron-v0.1.0-debug.apk
           if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Metatron-APK
+      - name: Publish installable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.1.0-build-${GITHUB_RUN_NUMBER}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" Metatron-v0.1.0-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" Metatron-v0.1.0-debug.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Metatron v0.1.0 (build ${GITHUB_RUN_NUMBER})" --notes "APK experimental de debug para Android. Escuta contínua e integrações precisam de validação no aparelho." --prerelease
+          fi
