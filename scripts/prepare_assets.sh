@@ -9,6 +9,14 @@ curl -fL --retry 3 --connect-timeout 20 https://alphacephei.com/vosk/models/vosk
 unzip -q "$TMP/model.zip" -d "$TMP"
 rm -rf "$ASSETS/vosk-pt"
 mv "$TMP/vosk-model-small-pt-0.3" "$ASSETS/vosk-pt"
-test -f "$ASSETS/vosk-pt/am/final.mdl"
-test -f "$ASSETS/vosk-pt/conf/model.conf"
+MODEL="$ASSETS/vosk-pt"
+if [[ -s "$MODEL/final.mdl" && -s "$MODEL/mfcc.conf" ]]; then
+  echo "Validated Vosk V1 model layout"
+elif [[ -s "$MODEL/am/final.mdl" && -s "$MODEL/conf/model.conf" ]]; then
+  echo "Validated Vosk V2 model layout"
+else
+  echo "Invalid model layout" >&2
+  find "$MODEL" -maxdepth 3 -type f >&2
+  exit 1
+fi
 python3 scripts/generate_voice.py
